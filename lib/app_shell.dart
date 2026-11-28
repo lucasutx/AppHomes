@@ -128,6 +128,13 @@ class _MoreMenu extends StatelessWidget {
             selected: currentIndex == 6,
             route: '/despesas',
           ),
+          _MoreTile(
+            icon: Icons.inventory_2_outlined,
+            title: 'Validades',
+            subtitle: 'Acompanhe o vencimento dos produtos',
+            selected: currentIndex == 7,
+            route: '/validades',
+          ),
         ],
       ),
     );

@@ -11,6 +11,7 @@ import 'firebase_options.dart';
 import 'funcionamento.dart';
 import 'home.dart';
 import 'orcamento.dart';
+import 'validades.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,7 @@ class MyApp extends StatelessWidget {
         '/orcamento': (_) => const Orcamento(),
         '/agenda': (_) => const EventosAgenda(),
         '/despesas': (_) => const Despesas(),
+        '/validades': (_) => const Validades(),
       },
     );
   }

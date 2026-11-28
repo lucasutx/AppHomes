@@ -87,6 +87,35 @@ service cloud.firestore {
         && request.resource.data.dataHora is timestamp;
     }
 
+    function validExpiryProduct() {
+      return request.resource.data.keys().hasOnly([
+          'nome',
+          'categoria',
+          'validade',
+          'criadoEm',
+          'atualizadoEm'
+        ])
+        && request.resource.data.keys().hasAll([
+          'nome',
+          'categoria',
+          'validade',
+          'atualizadoEm'
+        ])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 2
+        && request.resource.data.nome.size() <= 120
+        && request.resource.data.categoria in [
+          'laticinios',
+          'carnes',
+          'vegetais',
+          'massas',
+          'molhos',
+          'bebidas',
+          'outros'
+        ]
+        && request.resource.data.validade is timestamp;
+    }
+
     match /lancamentos/{lancamentoId} {
       allow read, delete: if isSignedIn();
       allow create, update: if isSignedIn() && validEntry();
@@ -95,6 +124,11 @@ service cloud.firestore {
     match /eventos/{eventoId} {
       allow read, delete: if isSignedIn();
       allow create, update: if isSignedIn() && validEvent();
+    }
+
+    match /produtos_validade/{produtoId} {
+      allow read, delete: if isSignedIn();
+      allow create, update: if isSignedIn() && validExpiryProduct();
     }
   }
 }
