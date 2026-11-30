@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_application_1/produto_validade_model.dart';
+import 'package:flutter_application_1/models/produto_validade_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

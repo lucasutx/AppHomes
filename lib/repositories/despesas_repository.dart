@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'despesa_model.dart';
+
+import '../models/despesa_model.dart';
 
 class DespesasRepository {
   static const _legacyStorageKey = 'homes_despesas_v1';

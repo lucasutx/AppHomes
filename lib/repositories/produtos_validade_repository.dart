@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'produto_validade_model.dart';
+import '../models/produto_validade_model.dart';
 
 class ProdutosValidadeRepository {
   ProdutosValidadeRepository({FirebaseFirestore? firestore})

@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import 'controllers/eventos_controller.dart';
 import 'core/app_formatters.dart';
-import 'evento_model.dart';
-import 'eventos_repository.dart';
+import 'models/evento_model.dart';
 import 'widgets/widgets.dart';
 
 class EventoForm extends StatefulWidget {
-  const EventoForm({super.key, this.evento});
+  const EventoForm({
+    super.key,
+    required this.controller,
+    this.evento,
+  });
 
+  final EventosController controller;
   final Evento? evento;
 
   @override
@@ -16,7 +22,6 @@ class EventoForm extends StatefulWidget {
 
 class _EventoFormState extends State<EventoForm> {
   final _formKey = GlobalKey<FormState>();
-  final _repository = EventosRepository();
   late final _nome = TextEditingController(text: widget.evento?.nome);
   late final _telefone = TextEditingController(text: widget.evento?.telefone);
   late final _endereco = TextEditingController(text: widget.evento?.endereco);
@@ -67,7 +72,7 @@ class _EventoFormState extends State<EventoForm> {
       _horario.minute,
     );
     try {
-      final conflito = await _repository.buscarConflito(
+      final conflito = await widget.controller.buscarConflito(
         dataHora,
         ignorarId: widget.evento?.id,
       );
@@ -92,7 +97,7 @@ class _EventoFormState extends State<EventoForm> {
         );
         return;
       }
-      await _repository.salvar(Evento(
+      await widget.controller.salvar(Evento(
         id: widget.evento?.id ?? '',
         nome: _nome.text.trim(),
         telefone: _telefone.text.trim(),

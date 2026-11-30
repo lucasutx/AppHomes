@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'controllers/produtos_validade_controller.dart';
 import 'core/app_formatters.dart';
-import 'produto_validade_model.dart';
+import 'models/produto_validade_model.dart';
 import 'produto_validade_form.dart';
-import 'produtos_validade_repository.dart';
 import 'widgets/widgets.dart';
 
 class Validades extends StatefulWidget {
@@ -15,7 +15,7 @@ class Validades extends StatefulWidget {
 }
 
 class _ValidadesState extends State<Validades> {
-  final _repository = ProdutosValidadeRepository();
+  final _controller = ProdutosValidadeController();
 
   Future<void> _abrirFormulario([ProdutoValidade? produto]) async {
     final salvo = await showModalBottomSheet<bool>(
@@ -23,8 +23,10 @@ class _ValidadesState extends State<Validades> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      builder: (_) =>
-          ProdutoValidadeForm(repository: _repository, produto: produto),
+      builder: (_) => ProdutoValidadeForm(
+        controller: _controller,
+        produto: produto,
+      ),
     );
     if (salvo == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -43,7 +45,7 @@ class _ValidadesState extends State<Validades> {
     );
     if (confirmou != true || !mounted) return;
     try {
-      await _repository.excluir(produto.id);
+      await _controller.excluir(produto.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Produto excluído.')),
@@ -71,7 +73,7 @@ class _ValidadesState extends State<Validades> {
           label: const Text('Novo produto'),
         ),
         child: StreamBuilder<List<ProdutoValidade>>(
-          stream: _repository.observar(),
+          stream: _controller.observar(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return const AppStateCard(

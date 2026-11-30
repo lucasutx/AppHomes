@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'app_theme.dart';
+import 'controllers/despesas_controller.dart';
 import 'core/app_formatters.dart';
 import 'despesa_form.dart';
-import 'despesa_model.dart';
-import 'despesas_repository.dart';
+import 'models/despesa_model.dart';
 import 'widgets/widgets.dart';
 
 class Despesas extends StatefulWidget {
@@ -14,7 +15,7 @@ class Despesas extends StatefulWidget {
 }
 
 class _DespesasState extends State<Despesas> {
-  final DespesasRepository _repository = DespesasRepository();
+  final _controller = DespesasController();
   DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month);
 
   void _mudarMes(int deslocamento) {
@@ -27,7 +28,10 @@ class _DespesasState extends State<Despesas> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      builder: (_) => DespesaForm(repository: _repository, despesa: despesa),
+      builder: (_) => DespesaForm(
+        controller: _controller,
+        despesa: despesa,
+      ),
     );
     if (salva == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -49,7 +53,7 @@ class _DespesasState extends State<Despesas> {
     );
     if (confirmou != true || !mounted) return;
     try {
-      await _repository.excluir(despesa.id);
+      await _controller.excluir(despesa.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Lançamento excluído.')),
@@ -91,7 +95,7 @@ class _DespesasState extends State<Despesas> {
         ),
         const SizedBox(height: 18),
         StreamBuilder<List<Despesa>>(
-          stream: _repository.observarMes(_mes),
+          stream: _controller.observarMes(_mes),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return const AppStateCard(

@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'controllers/produtos_validade_controller.dart';
 import 'core/app_formatters.dart';
-import 'produto_validade_model.dart';
-import 'produtos_validade_repository.dart';
+import 'models/produto_validade_model.dart';
 import 'widgets/widgets.dart';
 
 class ProdutoValidadeForm extends StatefulWidget {
   const ProdutoValidadeForm({
     super.key,
-    required this.repository,
+    required this.controller,
     this.produto,
   });
 
-  final ProdutosValidadeRepository repository;
+  final ProdutosValidadeController controller;
   final ProdutoValidade? produto;
 
   @override
@@ -49,7 +49,7 @@ class _ProdutoValidadeFormState extends State<ProdutoValidadeForm> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _salvando = true);
     try {
-      await widget.repository.salvar(ProdutoValidade(
+      await widget.controller.salvar(ProdutoValidade(
         id: widget.produto?.id ?? '',
         nome: _nome.text.trim(),
         categoria: _categoria,

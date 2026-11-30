@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'app_theme.dart';
+import 'controllers/eventos_controller.dart';
 import 'core/app_formatters.dart';
 import 'evento_form.dart';
-import 'evento_model.dart';
-import 'eventos_repository.dart';
+import 'models/evento_model.dart';
 import 'widgets/widgets.dart';
 
 class EventosAgenda extends StatefulWidget {
@@ -14,12 +15,17 @@ class EventosAgenda extends StatefulWidget {
 }
 
 class _EventosAgendaState extends State<EventosAgenda> {
-  final _repository = EventosRepository();
+  final _controller = EventosController();
 
   Future<void> _abrirFormulario([Evento? evento]) async {
     final salvo = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => EventoForm(evento: evento)),
+      MaterialPageRoute(
+        builder: (_) => EventoForm(
+          controller: _controller,
+          evento: evento,
+        ),
+      ),
     );
     if (salvo == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -40,7 +46,7 @@ class _EventosAgendaState extends State<EventosAgenda> {
     );
     if (confirmou != true || !mounted) return;
     try {
-      await _repository.excluir(evento.id);
+      await _controller.excluir(evento.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Evento excluído.')),
@@ -68,7 +74,7 @@ class _EventosAgendaState extends State<EventosAgenda> {
           label: const Text('Novo evento'),
         ),
         child: StreamBuilder<List<Evento>>(
-          stream: _repository.observarAgenda(),
+          stream: _controller.observarAgenda(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return const AppStateCard(

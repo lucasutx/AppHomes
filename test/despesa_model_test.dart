@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_application_1/despesa_model.dart';
+import 'package:flutter_application_1/models/despesa_model.dart';
 
 void main() {
   group('ResumoDespesas', () {

@@ -1,11 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
 import 'app_routes.dart';
 import 'app_theme.dart';
 import 'cardapio.dart';
+import 'controllers/despesas_controller.dart';
 import 'despesas.dart';
-import 'despesas_repository.dart';
 import 'eventos.dart';
 import 'fotos.dart';
 import 'firebase_options.dart';
@@ -23,7 +24,7 @@ Future<void> main() async {
     await FirebaseAuth.instance.signInAnonymously();
   }
   try {
-    await DespesasRepository.migrarDadosLocais();
+    await DespesasController.migrarDadosLocais();
   } catch (_) {
     // Mantém a cópia local para tentar novamente na próxima abertura.
   }

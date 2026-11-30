@@ -3,9 +3,39 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
 import 'app_theme.dart';
-import 'orcamento_calculator.dart';
+import 'controllers/orcamento_controller.dart';
+import 'models/orcamento_model.dart';
 import 'widgets/widgets.dart';
+
+List<({String titulo, String texto})> _comoFunciona(int horas) => [
+      (
+        titulo: 'Preparação e duração',
+        texto:
+            'Nossa equipe chega de 1h a 1h30 antes do horário agendado para organizar toda a estrutura. O evento tem duração de $horas horas de serviço.',
+      ),
+      (
+        titulo: 'Estrutura completa',
+        texto:
+            'Levamos todos os utensílios necessários, incluindo forno, gás e guardanapos especiais para servir as pizzas.',
+      ),
+      (
+        titulo: 'O que precisamos no local',
+        texto:
+            'Apenas um espaço organizado com uma mesa para a montagem e o corte das pizzas, além de um espaço seguro para o nosso forno.',
+      ),
+      (
+        titulo: 'Cardápio',
+        texto:
+            'São servidas pizzas salgadas e doces à vontade durante as $horas horas. Normalmente, reservamos a última hora para as pizzas doces.',
+      ),
+      (
+        titulo: 'Condições para crianças',
+        texto:
+            'Menores de 6 anos são isentos. Crianças de 7 a 10 anos pagam apenas meia-entrada.',
+      ),
+    ];
 
 class Orcamento extends StatefulWidget {
   const Orcamento({super.key});
@@ -43,7 +73,7 @@ class _OrcamentoState extends State<Orcamento> {
     if (!_formKey.currentState!.validate()) return;
     final convidados = int.parse(_convidados.text);
     setState(
-        () => _resultado = OrcamentoCalculator.calcular(convidados, _regiao));
+        () => _resultado = OrcamentoController.calcular(convidados, _regiao));
     FocusScope.of(context).unfocus();
   }
 
@@ -51,6 +81,14 @@ class _OrcamentoState extends State<Orcamento> {
     final resultado = _resultado!;
     final logoBytes = await rootBundle.load('assets/images/logo_colorida.png');
     final logo = pw.MemoryImage(logoBytes.buffer.asUint8List());
+    final cardapioBytes = await Future.wait([
+      rootBundle.load('assets/images/cardapio_1.png'),
+      rootBundle.load('assets/images/cardapio_2.png'),
+      rootBundle.load('assets/images/cardapio_3.png'),
+    ]);
+    final cardapio = cardapioBytes
+        .map((pagina) => pw.MemoryImage(pagina.buffer.asUint8List()))
+        .toList();
     final pdf = pw.Document(
         title: "Orçamento - Home's Pizzaria", author: "Home's Pizzaria");
     final red = PdfColor.fromHex('#C6281C');
@@ -170,13 +208,15 @@ class _OrcamentoState extends State<Orcamento> {
               border: pw.Border.all(color: line),
               borderRadius: pw.BorderRadius.circular(10)),
           child: pw.Column(children: [
-            row('${resultado.convidados} pessoas x ${_moeda(OrcamentoCalculator.valorPorPessoa)}',
+            row('${resultado.convidados} pessoas x ${_moeda(OrcamentoController.valorPorPessoa)}',
                 _moeda(resultado.valorPessoas)),
             pw.Divider(color: line),
-            row('${resultado.quantidadeGarcons} garçom(ns) x ${_moeda(OrcamentoCalculator.valorPorGarcom)}',
+            row('${resultado.quantidadeGarcons} garçom(ns) x ${_moeda(OrcamentoController.valorPorGarcom)}',
                 _moeda(resultado.valorGarcons)),
             pw.Divider(color: line),
             row('Deslocamento', _moeda(resultado.regiao.deslocamento)),
+            pw.Divider(color: line),
+            row('Duração do evento', '${resultado.duracaoHoras} horas'),
             pw.Divider(color: line, thickness: 1.3),
             row('VALOR TOTAL', _moeda(resultado.total), strong: true),
           ]),
@@ -197,7 +237,7 @@ class _OrcamentoState extends State<Orcamento> {
                         fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 8),
                 pw.Text(
-                    'Rodízio no local, ingredientes, massas, forno, gás, guardanapos e equipe calculada para o evento.',
+                    'Rodízio de ${resultado.duracaoHoras} horas no local, ingredientes, massas, forno, gás, guardanapos e equipe calculada para o evento.',
                     style: const pw.TextStyle(
                         color: PdfColors.white, fontSize: 10, lineSpacing: 3)),
               ]),
@@ -215,6 +255,84 @@ class _OrcamentoState extends State<Orcamento> {
                 color: red, fontSize: 9, fontWeight: pw.FontWeight.bold)),
       ]),
     ));
+
+    pdf.addPage(pw.Page(
+      pageFormat: format,
+      margin: const pw.EdgeInsets.all(36),
+      build: (_) =>
+          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Row(children: [
+          pw.Image(logo, width: 62, height: 62, fit: pw.BoxFit.contain),
+          pw.SizedBox(width: 16),
+          pw.Expanded(
+              child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                pw.Text("Home's Pizzaria",
+                    style: pw.TextStyle(
+                        color: ink,
+                        fontSize: 20,
+                        fontWeight: pw.FontWeight.bold)),
+                pw.Text('Rodízio de pizza no seu evento',
+                    style: const pw.TextStyle(
+                        color: PdfColors.grey700, fontSize: 10)),
+              ])),
+        ]),
+        pw.SizedBox(height: 24),
+        pw.Text('Como funciona o nosso Rodízio em Eventos',
+            style: pw.TextStyle(
+                color: red, fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 8),
+        pw.Text(
+            'Para este orçamento, o serviço terá ${resultado.duracaoHoras} horas de duração.',
+            style: pw.TextStyle(
+                color: green, fontSize: 11, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 20),
+        ..._comoFunciona(resultado.duracaoHoras).map((item) => pw.Container(
+              width: double.infinity,
+              margin: const pw.EdgeInsets.only(bottom: 12),
+              padding: const pw.EdgeInsets.all(14),
+              decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex('#FFF8EC'),
+                  border: pw.Border.all(color: line),
+                  borderRadius: pw.BorderRadius.circular(8)),
+              child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(item.titulo,
+                        style: pw.TextStyle(
+                            color: ink,
+                            fontSize: 11,
+                            fontWeight: pw.FontWeight.bold)),
+                    pw.SizedBox(height: 4),
+                    pw.Text(item.texto,
+                        style: const pw.TextStyle(
+                            color: PdfColors.grey800,
+                            fontSize: 10,
+                            lineSpacing: 3)),
+                  ]),
+            )),
+        pw.Spacer(),
+        pw.Divider(color: line),
+        pw.SizedBox(height: 7),
+        pw.Text('WhatsApp: (31) 9539-6402  |  Instagram: @pizzaria_homes',
+            style: pw.TextStyle(
+                color: red, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+      ]),
+    ));
+
+    for (final pagina in cardapio) {
+      pdf.addPage(pw.Page(
+        pageFormat: format,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(
+          pagina,
+          width: format.width,
+          height: format.height,
+          fit: pw.BoxFit.contain,
+        ),
+      ));
+    }
     return pdf.save();
   }
 
@@ -300,8 +418,8 @@ class _FormCard extends StatelessWidget {
                           if (numero == null) {
                             return 'Informe o número de convidados';
                           }
-                          if (numero < OrcamentoCalculator.minimoConvidados) {
-                            return 'Mínimo de ${OrcamentoCalculator.minimoConvidados} pessoas';
+                          if (numero < OrcamentoController.minimoConvidados) {
+                            return 'Mínimo de ${OrcamentoController.minimoConvidados} pessoas';
                           }
                           return null;
                         }),
@@ -393,21 +511,27 @@ class _ResultCard extends StatelessWidget {
                   ?.copyWith(color: AppColors.red)),
           const SizedBox(height: 22),
           _line(
-              '${r.convidados} pessoas × ${moeda(OrcamentoCalculator.valorPorPessoa)}',
+              '${r.convidados} pessoas × ${moeda(OrcamentoController.valorPorPessoa)}',
               moeda(r.valorPessoas)),
           _line(
-              '${r.quantidadeGarcons} garçom(ns) × ${moeda(OrcamentoCalculator.valorPorGarcom)}',
+              '${r.quantidadeGarcons} garçom(ns) × ${moeda(OrcamentoController.valorPorGarcom)}',
               moeda(r.valorGarcons)),
           _line(
               'Deslocamento • ${r.regiao.label}', moeda(r.regiao.deslocamento)),
+          _line('Duração do evento', '${r.duracaoHoras} horas'),
           const Divider(height: 30),
-          const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.check_circle, color: AppColors.green, size: 20),
-            SizedBox(width: 9),
-            Expanded(
-                child: Text(
-                    'Inclui estrutura, ingredientes, forno, gás, guardanapos e serviço no local.'))
-          ]),
+          const Text('Como funciona o nosso rodízio',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          ..._comoFunciona(r.duracaoHoras).map((item) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(
+                      text: '${item.titulo}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  TextSpan(text: item.texto),
+                ])),
+              )),
           const SizedBox(height: 20),
           SizedBox(
               width: double.infinity,

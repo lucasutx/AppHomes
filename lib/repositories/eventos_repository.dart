@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'evento_model.dart';
+
+import '../models/evento_model.dart';
 
 class EventosRepository {
   EventosRepository({FirebaseFirestore? firestore})

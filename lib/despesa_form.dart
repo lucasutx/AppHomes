@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'controllers/despesas_controller.dart';
 import 'core/app_formatters.dart';
-import 'despesa_model.dart';
-import 'despesas_repository.dart';
+import 'models/despesa_model.dart';
 import 'widgets/widgets.dart';
 
 class DespesaForm extends StatefulWidget {
   const DespesaForm({
     super.key,
-    required this.repository,
+    required this.controller,
     this.despesa,
   });
 
-  final DespesasRepository repository;
+  final DespesasController controller;
   final Despesa? despesa;
 
   @override
@@ -55,7 +55,7 @@ class _DespesaFormState extends State<DespesaForm> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _salvando = true);
     try {
-      await widget.repository.salvar(Despesa(
+      await widget.controller.salvar(Despesa(
         id: widget.despesa?.id ?? '',
         descricao: widget.despesa?.descricao ?? _categoria.label,
         valor: _parseValue(_valor.text)!,
