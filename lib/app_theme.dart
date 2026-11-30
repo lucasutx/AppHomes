@@ -1,15 +1,7 @@
 import 'package:flutter/material.dart';
+import 'core/app_tokens.dart';
 
-abstract final class AppColors {
-  static const red = Color(0xFFC6281C);
-  static const darkRed = Color(0xFF8E1710);
-  static const green = Color(0xFF176A3B);
-  static const cream = Color(0xFFFFF8EC);
-  static const warm = Color(0xFFFFE7C5);
-  static const ink = Color(0xFF241A17);
-  static const muted = Color(0xFF746864);
-  static const line = Color(0xFFE9DED3);
-}
+export 'core/app_tokens.dart';
 
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -17,11 +9,11 @@ ThemeData buildAppTheme() {
     brightness: Brightness.light,
     primary: AppColors.red,
     secondary: AppColors.green,
-    tertiary: const Color(0xFFF2A43A),
+    tertiary: AppColors.tertiary,
     surface: Colors.white,
   );
 
-  const rounded = BorderRadius.all(Radius.circular(16));
+  const rounded = AppRadius.mediumBorder;
 
   return ThemeData(
     useMaterial3: true,
@@ -111,7 +103,7 @@ ThemeData buildAppTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: AppRadius.largeBorder,
         side: BorderSide(color: AppColors.line),
       ),
     ),
@@ -137,7 +129,8 @@ ThemeData buildAppTheme() {
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
       ),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.line),

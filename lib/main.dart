@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'app_routes.dart';
 import 'app_theme.dart';
 import 'cardapio.dart';
 import 'despesas.dart';
@@ -38,16 +39,16 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: "Home's Pizzaria",
       theme: buildAppTheme(),
-      initialRoute: '/',
+      initialRoute: AppRoutes.home,
       routes: {
-        '/': (_) => const Home(),
-        '/funcionamento': (_) => const Funcionamento(),
-        '/cardapio': (_) => const Cardapio(),
-        '/fotos': (_) => const Fotos(),
-        '/orcamento': (_) => const Orcamento(),
-        '/agenda': (_) => const EventosAgenda(),
-        '/despesas': (_) => const Despesas(),
-        '/validades': (_) => const Validades(),
+        AppRoutes.home: (_) => const Home(),
+        AppRoutes.funcionamento: (_) => const Funcionamento(),
+        AppRoutes.cardapio: (_) => const Cardapio(),
+        AppRoutes.fotos: (_) => const Fotos(),
+        AppRoutes.orcamento: (_) => const Orcamento(),
+        AppRoutes.agenda: (_) => const EventosAgenda(),
+        AppRoutes.despesas: (_) => const Despesas(),
+        AppRoutes.validades: (_) => const Validades(),
       },
     );
   }

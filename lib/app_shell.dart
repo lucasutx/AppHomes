@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'app_routes.dart';
 import 'app_theme.dart';
+
+export 'widgets/page_header.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({
@@ -14,8 +17,6 @@ class AppShell extends StatelessWidget {
   final Widget child;
   final Widget? floatingActionButton;
 
-  static const _primaryRoutes = ['/', '/cardapio', '/orcamento'];
-
   void _navigate(BuildContext context, int index) {
     if (index == 3) {
       _showMore(context);
@@ -24,7 +25,7 @@ class AppShell extends StatelessWidget {
     if (index == currentIndex) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
-      _primaryRoutes[index],
+      AppRoutes.primary[index],
       (route) => false,
     );
   }
@@ -100,14 +101,14 @@ class _MoreMenu extends StatelessWidget {
             title: 'Fotos',
             subtitle: 'Veja eventos realizados',
             selected: currentIndex == 3,
-            route: '/fotos',
+            route: AppRoutes.fotos,
           ),
           _MoreTile(
             icon: Icons.info_outline_rounded,
             title: 'Como funciona',
             subtitle: 'Entenda cada etapa do serviço',
             selected: currentIndex == 4,
-            route: '/funcionamento',
+            route: AppRoutes.funcionamento,
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
@@ -119,21 +120,21 @@ class _MoreMenu extends StatelessWidget {
             title: 'Agenda',
             subtitle: 'Organize os próximos eventos',
             selected: currentIndex == 5,
-            route: '/agenda',
+            route: AppRoutes.agenda,
           ),
           _MoreTile(
             icon: Icons.account_balance_wallet_outlined,
             title: 'Financeiro',
             subtitle: 'Acompanhe despesas e resultados',
             selected: currentIndex == 6,
-            route: '/despesas',
+            route: AppRoutes.despesas,
           ),
           _MoreTile(
             icon: Icons.inventory_2_outlined,
             title: 'Validades',
             subtitle: 'Acompanhe o vencimento dos produtos',
             selected: currentIndex == 7,
-            route: '/validades',
+            route: AppRoutes.validades,
           ),
         ],
       ),
@@ -194,89 +195,6 @@ class _MoreTile extends StatelessWidget {
       onTap: selected
           ? () => Navigator.pop(context)
           : () => Navigator.pop(context, route),
-    );
-  }
-}
-
-class PageHeader extends StatelessWidget {
-  const PageHeader({
-    super.key,
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.ink, Color(0xFF3A241E)],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 24,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFB15C),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        eyebrow.toUpperCase(),
-                        style: const TextStyle(
-                          color: Color(0xFFFFC47F),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(color: Colors.white),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFFE3D7D0),
-                      fontSize: 15,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

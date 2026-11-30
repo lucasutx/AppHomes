@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'core/app_formatters.dart';
 import 'evento_model.dart';
 import 'eventos_repository.dart';
+import 'widgets/widgets.dart';
 
 class EventoForm extends StatefulWidget {
   const EventoForm({super.key, this.evento});
@@ -78,7 +80,7 @@ class _EventoFormState extends State<EventoForm> {
             title: const Text('Horário indisponível'),
             content: Text(
               'Já existe um evento de ${conflito.nome} em '
-              '${_formatarData(dataHora)} às ${_formatarHorario(dataHora)}.',
+              '${formatDate(dataHora)} às ${formatTime(dataHora)}.',
             ),
             actions: [
               FilledButton(
@@ -196,27 +198,17 @@ class _EventoFormState extends State<EventoForm> {
                         ),
                         const SizedBox(height: 14),
                         LayoutBuilder(builder: (context, constraints) {
-                          final campoData = InkWell(
+                          final campoData = AppPickerField(
+                            label: 'Data',
+                            value: formatDate(_data),
+                            icon: Icons.calendar_today_outlined,
                             onTap: _escolherData,
-                            borderRadius: BorderRadius.circular(16),
-                            child: InputDecorator(
-                              decoration: const InputDecoration(
-                                labelText: 'Data',
-                                prefixIcon: Icon(Icons.calendar_today_outlined),
-                              ),
-                              child: Text(_formatarData(_data)),
-                            ),
                           );
-                          final campoHorario = InkWell(
+                          final campoHorario = AppPickerField(
+                            label: 'Horário',
+                            value: _horario.format(context),
+                            icon: Icons.schedule_outlined,
                             onTap: _escolherHorario,
-                            borderRadius: BorderRadius.circular(16),
-                            child: InputDecorator(
-                              decoration: const InputDecoration(
-                                labelText: 'Horário',
-                                prefixIcon: Icon(Icons.schedule_outlined),
-                              ),
-                              child: Text(_horario.format(context)),
-                            ),
                           );
                           if (constraints.maxWidth >= 560) {
                             return Row(children: [
@@ -253,22 +245,11 @@ class _EventoFormState extends State<EventoForm> {
                                   : null,
                         ),
                         const SizedBox(height: 22),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: _salvando ? null : _salvar,
-                            icon: _salvando
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.save_outlined),
-                            label: Text(
-                                _salvando ? 'Salvando...' : 'Salvar evento'),
-                          ),
+                        AppSubmitButton(
+                          label: 'Salvar evento',
+                          loadingLabel: 'Salvando...',
+                          isLoading: _salvando,
+                          onPressed: _salvar,
                         ),
                       ],
                     ),
@@ -282,9 +263,3 @@ class _EventoFormState extends State<EventoForm> {
     );
   }
 }
-
-String _formatarData(DateTime data) =>
-    '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
-
-String _formatarHorario(DateTime data) =>
-    '${data.hour.toString().padLeft(2, '0')}:${data.minute.toString().padLeft(2, '0')}';

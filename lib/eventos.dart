@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'app_shell.dart';
 import 'app_theme.dart';
+import 'core/app_formatters.dart';
 import 'evento_form.dart';
 import 'evento_model.dart';
 import 'eventos_repository.dart';
+import 'widgets/widgets.dart';
 
 class EventosAgenda extends StatefulWidget {
   const EventosAgenda({super.key});
@@ -31,23 +32,11 @@ class _EventosAgendaState extends State<EventosAgenda> {
   }
 
   Future<void> _excluir(Evento evento) async {
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir evento?'),
-        content: Text(
-            'O evento de ${evento.nome}, em ${_formatarData(evento.dataHora)}, será removido permanentemente.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
+    final confirmou = await showConfirmationDialog(
+      context,
+      title: 'Excluir evento?',
+      message:
+          'O evento de ${evento.nome}, em ${formatDate(evento.dataHora)}, será removido permanentemente.',
     );
     if (confirmou != true || !mounted) return;
     try {
@@ -67,83 +56,57 @@ class _EventosAgendaState extends State<EventosAgenda> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AppShell(
-      currentIndex: 5,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _abrirFormulario,
-        icon: const Icon(Icons.add),
-        label: const Text('Novo evento'),
-      ),
-      child: CustomScrollView(
-        slivers: [
-          const SliverToBoxAdapter(
-            child: PageHeader(
-              eyebrow: 'Organização',
-              title: 'Agenda de eventos',
-              subtitle:
-                  'Consulte os próximos eventos e mantenha os dados de cada cliente organizados.',
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
-                  child: StreamBuilder<List<Evento>>(
-                    stream: _repository.observarAgenda(),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return const _MensagemAgenda(
-                          icon: Icons.cloud_off_outlined,
-                          titulo: 'Não foi possível carregar a agenda',
-                          texto: 'Confira a internet e tente novamente.',
-                        );
-                      }
-                      if (!snapshot.hasData) {
-                        return const Padding(
-                          padding: EdgeInsets.all(48),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
-                      final eventos = snapshot.data!;
-                      if (eventos.isEmpty) {
-                        return const _MensagemAgenda(
-                          icon: Icons.event_available_outlined,
-                          titulo: 'Agenda livre',
-                          texto: 'Nenhum evento futuro cadastrado.',
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Próximos eventos',
-                              style:
-                                  Theme.of(context).textTheme.headlineMedium),
-                          const SizedBox(height: 6),
-                          Text('${eventos.length} evento(s) na agenda.'),
-                          const SizedBox(height: 18),
-                          ...eventos.map((evento) => Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _EventoCard(
-                                  evento: evento,
-                                  onEditar: () => _abrirFormulario(evento),
-                                  onExcluir: () => _excluir(evento),
-                                ),
-                              )),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppPage(
+        currentIndex: 5,
+        eyebrow: 'Organização',
+        title: 'Agenda de eventos',
+        subtitle:
+            'Consulte os próximos eventos e mantenha os dados de cada cliente organizados.',
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _abrirFormulario,
+          icon: const Icon(Icons.add),
+          label: const Text('Novo evento'),
+        ),
+        child: StreamBuilder<List<Evento>>(
+          stream: _repository.observarAgenda(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const AppStateCard(
+                icon: Icons.cloud_off_outlined,
+                title: 'Não foi possível carregar a agenda',
+                message: 'Confira a internet e tente novamente.',
+              );
+            }
+            if (!snapshot.hasData) return const AppLoadingIndicator();
+            final eventos = snapshot.data!;
+            if (eventos.isEmpty) {
+              return const AppStateCard(
+                icon: Icons.event_available_outlined,
+                title: 'Agenda livre',
+                message: 'Nenhum evento futuro cadastrado.',
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Próximos eventos',
+                    style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: 6),
+                Text('${eventos.length} evento(s) na agenda.'),
+                const SizedBox(height: 18),
+                ...eventos.map((evento) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _EventoCard(
+                        evento: evento,
+                        onEditar: () => _abrirFormulario(evento),
+                        onExcluir: () => _excluir(evento),
+                      ),
+                    )),
+              ],
+            );
+          },
+        ),
+      );
 }
 
 class _EventoCard extends StatelessWidget {
@@ -201,7 +164,7 @@ class _EventoCard extends StatelessWidget {
                         children: [
                           _Info(
                               icon: Icons.schedule_outlined,
-                              texto: _formatarHorario(evento.dataHora)),
+                              texto: formatTime(evento.dataHora)),
                           _Info(
                               icon: Icons.groups_outlined,
                               texto: '${evento.convidados} convidados'),
@@ -245,40 +208,6 @@ class _Info extends StatelessWidget {
         ],
       );
 }
-
-class _MensagemAgenda extends StatelessWidget {
-  const _MensagemAgenda({
-    required this.icon,
-    required this.titulo,
-    required this.texto,
-  });
-
-  final IconData icon;
-  final String titulo;
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-          child: Center(
-            child: Column(children: [
-              Icon(icon, size: 42, color: AppColors.green),
-              const SizedBox(height: 14),
-              Text(titulo, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 6),
-              Text(texto, textAlign: TextAlign.center),
-            ]),
-          ),
-        ),
-      );
-}
-
-String _formatarData(DateTime data) =>
-    '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
-
-String _formatarHorario(DateTime data) =>
-    '${data.hour.toString().padLeft(2, '0')}:${data.minute.toString().padLeft(2, '0')}';
 
 String _mesCurto(DateTime data) => const [
       'JAN',

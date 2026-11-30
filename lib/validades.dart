@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'app_shell.dart';
 import 'app_theme.dart';
+import 'core/app_formatters.dart';
 import 'produto_validade_model.dart';
+import 'produto_validade_form.dart';
 import 'produtos_validade_repository.dart';
+import 'widgets/widgets.dart';
 
 class Validades extends StatefulWidget {
   const Validades({super.key});
@@ -21,7 +23,8 @@ class _ValidadesState extends State<Validades> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      builder: (_) => _ProdutoForm(repository: _repository, produto: produto),
+      builder: (_) =>
+          ProdutoValidadeForm(repository: _repository, produto: produto),
     );
     if (salvo == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -33,22 +36,10 @@ class _ValidadesState extends State<Validades> {
   }
 
   Future<void> _excluir(ProdutoValidade produto) async {
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir produto?'),
-        content: Text('${produto.nome} será removido da lista de validades.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
+    final confirmou = await showConfirmationDialog(
+      context,
+      title: 'Excluir produto?',
+      message: '${produto.nome} será removido da lista de validades.',
     );
     if (confirmou != true || !mounted) return;
     try {
@@ -68,71 +59,50 @@ class _ValidadesState extends State<Validades> {
   }
 
   @override
-  Widget build(BuildContext context) => AppShell(
+  Widget build(BuildContext context) => AppPage(
         currentIndex: 7,
+        eyebrow: 'Controle de estoque',
+        title: 'Validade dos produtos',
+        subtitle:
+            'Cadastre os ingredientes e veja rapidamente o que precisa ser usado primeiro.',
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _abrirFormulario,
           icon: const Icon(Icons.add),
           label: const Text('Novo produto'),
         ),
-        child: CustomScrollView(slivers: [
-          const SliverToBoxAdapter(
-            child: PageHeader(
-              eyebrow: 'Controle de estoque',
-              title: 'Validade dos produtos',
-              subtitle:
-                  'Cadastre os ingredientes e veja rapidamente o que precisa ser usado primeiro.',
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
-                  child: StreamBuilder<List<ProdutoValidade>>(
-                    stream: _repository.observar(),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return const _EstadoMensagem(
-                          icon: Icons.cloud_off_outlined,
-                          titulo: 'Não foi possível carregar os produtos',
-                          texto:
-                              'Confira a conexão com a internet e tente novamente.',
-                        );
-                      }
-                      if (!snapshot.hasData) {
-                        return const Padding(
-                          padding: EdgeInsets.all(48),
-                          child: CircularProgressIndicator(),
-                        );
-                      }
-                      final produtos = snapshot.data!;
-                      if (produtos.isEmpty) {
-                        return _EstadoMensagem(
-                          icon: Icons.inventory_2_outlined,
-                          titulo: 'Nenhum produto cadastrado',
-                          texto:
-                              'Toque em “Novo produto” para começar o controle de validades.',
-                          acao: FilledButton.icon(
-                            onPressed: _abrirFormulario,
-                            icon: const Icon(Icons.add),
-                            label: const Text('Cadastrar produto'),
-                          ),
-                        );
-                      }
-                      return _Conteudo(
-                        produtos: produtos,
-                        onEditar: _abrirFormulario,
-                        onExcluir: _excluir,
-                      );
-                    },
-                  ),
+        child: StreamBuilder<List<ProdutoValidade>>(
+          stream: _repository.observar(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const AppStateCard(
+                icon: Icons.cloud_off_outlined,
+                title: 'Não foi possível carregar os produtos',
+                message: 'Confira a conexão com a internet e tente novamente.',
+              );
+            }
+            if (!snapshot.hasData) return const AppLoadingIndicator();
+            final produtos = snapshot.data!;
+            if (produtos.isEmpty) {
+              return AppStateCard(
+                icon: Icons.inventory_2_outlined,
+                title: 'Nenhum produto cadastrado',
+                message:
+                    'Toque em “Novo produto” para começar o controle de validades.',
+                iconColor: AppColors.muted,
+                action: FilledButton.icon(
+                  onPressed: _abrirFormulario,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Cadastrar produto'),
                 ),
-              ),
-            ),
-          ),
-        ]),
+              );
+            }
+            return _Conteudo(
+              produtos: produtos,
+              onEditar: _abrirFormulario,
+              onExcluir: _excluir,
+            );
+          },
+        ),
       );
 }
 
@@ -172,7 +142,7 @@ class _Conteudo extends StatelessWidget {
             label: 'Até 7 dias',
             valor: proximos,
             icon: Icons.notifications_active_outlined,
-            color: const Color(0xFF9A5700),
+            color: AppColors.warningStrong,
           ),
           _ResumoCard(
             label: 'Em dia',
@@ -236,19 +206,19 @@ class _Alerta extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF0DC),
+          color: AppColors.warningSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF0B96E)),
+          border: Border.all(color: AppColors.warningBorder),
         ),
         child: Row(children: [
           const Icon(Icons.warning_amber_rounded,
-              color: Color(0xFF8A4D00), size: 28),
+              color: AppColors.warning, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               mensagem,
               style: const TextStyle(
-                color: Color(0xFF663900),
+                color: AppColors.warningText,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -308,7 +278,7 @@ class _ProdutoCard extends StatelessWidget {
     final status = produto.status();
     final statusColor = switch (status) {
       StatusValidade.vencido => AppColors.darkRed,
-      StatusValidade.proximo => const Color(0xFF8A4D00),
+      StatusValidade.proximo => AppColors.warning,
       StatusValidade.emDia => AppColors.green,
     };
     return Card(
@@ -338,7 +308,7 @@ class _ProdutoCard extends StatelessWidget {
                           fontSize: 16, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 3),
                   Text(
-                    '${produto.categoria.label} • Validade: ${_formatarData(produto.validade)}',
+                    '${produto.categoria.label} • Validade: ${formatDate(produto.validade)}',
                   ),
                   const SizedBox(height: 7),
                   Container(
@@ -390,193 +360,6 @@ class _ProdutoCard extends StatelessWidget {
   }
 }
 
-class _ProdutoForm extends StatefulWidget {
-  const _ProdutoForm({required this.repository, this.produto});
-
-  final ProdutosValidadeRepository repository;
-  final ProdutoValidade? produto;
-
-  @override
-  State<_ProdutoForm> createState() => _ProdutoFormState();
-}
-
-class _ProdutoFormState extends State<_ProdutoForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final _nome = TextEditingController(text: widget.produto?.nome);
-  late CategoriaProduto _categoria =
-      widget.produto?.categoria ?? CategoriaProduto.laticinios;
-  late DateTime _validade =
-      widget.produto?.validade ?? DateTime.now().add(const Duration(days: 7));
-  bool _salvando = false;
-
-  @override
-  void dispose() {
-    _nome.dispose();
-    super.dispose();
-  }
-
-  Future<void> _escolherData() async {
-    final data = await showDatePicker(
-      context: context,
-      initialDate: _validade,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(DateTime.now().year + 10, 12, 31),
-      helpText: 'Selecione a data de validade',
-    );
-    if (data != null) setState(() => _validade = data);
-  }
-
-  Future<void> _salvar() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _salvando = true);
-    try {
-      await widget.repository.salvar(ProdutoValidade(
-        id: widget.produto?.id ?? '',
-        nome: _nome.text.trim(),
-        categoria: _categoria,
-        validade: _validade,
-      ));
-      if (mounted) Navigator.pop(context, true);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _salvando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível salvar o produto.')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          22,
-          16,
-          22,
-          MediaQuery.viewInsetsOf(context).bottom + 24,
-        ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      widget.produto == null
-                          ? 'Novo produto'
-                          : 'Editar produto',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Fechar',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ]),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: _nome,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: 120,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome do produto',
-                    hintText: 'Ex.: Catupiry, cheddar ou parmesão',
-                    prefixIcon: Icon(Icons.inventory_2_outlined),
-                  ),
-                  validator: (value) => (value ?? '').trim().length < 2
-                      ? 'Informe o nome do produto'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<CategoriaProduto>(
-                  initialValue: _categoria,
-                  decoration: const InputDecoration(
-                    labelText: 'Categoria',
-                    prefixIcon: Icon(Icons.category_outlined),
-                  ),
-                  items: CategoriaProduto.values
-                      .map((categoria) => DropdownMenuItem(
-                            value: categoria,
-                            child: Text(categoria.label),
-                          ))
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _categoria = value);
-                  },
-                ),
-                const SizedBox(height: 14),
-                InkWell(
-                  onTap: _escolherData,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Data de validade',
-                      prefixIcon: Icon(Icons.event_outlined),
-                    ),
-                    child: Text(_formatarData(_validade)),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _salvando ? null : _salvar,
-                    icon: _salvando
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(_salvando ? 'Salvando...' : 'Salvar produto'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-class _EstadoMensagem extends StatelessWidget {
-  const _EstadoMensagem({
-    required this.icon,
-    required this.titulo,
-    required this.texto,
-    this.acao,
-  });
-
-  final IconData icon;
-  final String titulo;
-  final String texto;
-  final Widget? acao;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(children: [
-            Icon(icon, size: 48, color: AppColors.muted),
-            const SizedBox(height: 14),
-            Text(titulo,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(texto, textAlign: TextAlign.center),
-            if (acao != null) ...[
-              const SizedBox(height: 20),
-              acao!,
-            ],
-          ]),
-        ),
-      );
-}
-
 IconData _iconeCategoria(CategoriaProduto categoria) => switch (categoria) {
       CategoriaProduto.laticinios => Icons.egg_alt_outlined,
       CategoriaProduto.carnes => Icons.kebab_dining_outlined,
@@ -586,9 +369,6 @@ IconData _iconeCategoria(CategoriaProduto categoria) => switch (categoria) {
       CategoriaProduto.bebidas => Icons.local_drink_outlined,
       CategoriaProduto.outros => Icons.inventory_2_outlined,
     };
-
-String _formatarData(DateTime data) =>
-    '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
 
 String _textoStatus(ProdutoValidade produto) {
   final dias = produto.diasRestantes();

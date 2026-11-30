@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'app_shell.dart';
+import 'widgets/widgets.dart';
 import 'app_theme.dart';
 
 class Fotos extends StatelessWidget {
@@ -57,15 +57,13 @@ class Fotos extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => AppShell(
+  Widget build(BuildContext context) => AppSliverPage(
         currentIndex: 3,
-        child: CustomScrollView(slivers: [
-          const SliverToBoxAdapter(
-              child: PageHeader(
-                  eyebrow: 'Momentos reais',
-                  title: 'Galeria de eventos',
-                  subtitle:
-                      'Um pouco do nosso trabalho, da preparação ao último pedaço servido.')),
+        eyebrow: 'Momentos reais',
+        title: 'Galeria de eventos',
+        subtitle:
+            'Um pouco do nosso trabalho, da preparação ao último pedaço servido.',
+        slivers: [
           SliverPadding(
             padding: const EdgeInsets.all(14),
             sliver: SliverLayoutBuilder(builder: (context, constraints) {
@@ -105,6 +103,6 @@ class Fotos extends StatelessWidget {
             }),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 30)),
-        ]),
+        ],
       );
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'app_shell.dart';
 import 'app_theme.dart';
+import 'widgets/widgets.dart';
 
 class _Sabor {
   const _Sabor(this.nome, this.ingredientes, {this.doce = false});
@@ -64,15 +64,13 @@ class _CardapioState extends State<Cardapio> {
       return categoria && busca;
     }).toList();
 
-    return AppShell(
+    return AppSliverPage(
       currentIndex: 1,
-      child: CustomScrollView(slivers: [
-        const SliverToBoxAdapter(
-            child: PageHeader(
-                eyebrow: 'Feito na hora',
-                title: 'Nosso cardápio',
-                subtitle:
-                    'Sabores clássicos e combinações especiais para agradar todos os convidados.')),
+      eyebrow: 'Feito na hora',
+      title: 'Nosso cardápio',
+      subtitle:
+          'Sabores clássicos e combinações especiais para agradar todos os convidados.',
+      slivers: [
         SliverToBoxAdapter(
           child: Center(
             child: ConstrainedBox(
@@ -139,7 +137,7 @@ class _CardapioState extends State<Cardapio> {
               );
             }),
           ),
-      ]),
+      ],
     );
   }
 }
@@ -166,7 +164,7 @@ class _MenuCard extends StatelessWidget {
   final _Sabor sabor;
   @override
   Widget build(BuildContext context) {
-    final color = sabor.doce ? const Color(0xFFB5617A) : AppColors.green;
+    final color = sabor.doce ? AppColors.sweet : AppColors.green;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),

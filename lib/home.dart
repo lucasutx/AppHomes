@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app_routes.dart';
 import 'app_shell.dart';
 import 'app_theme.dart';
 
@@ -47,7 +48,7 @@ class Home extends StatelessWidget {
                           children: [
                             TextButton.icon(
                               onPressed: () =>
-                                  Navigator.pushNamed(context, '/fotos'),
+                                  Navigator.pushNamed(context, AppRoutes.fotos),
                               icon: const Icon(Icons.photo_library_outlined),
                               label: const Text('Ver fotos'),
                             ),
@@ -161,7 +162,7 @@ class _Hero extends StatelessWidget {
                             'Pizzas preparadas na hora, equipe completa e tudo organizado para você curtir seus convidados.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFFF1E8E1),
+                              color: AppColors.softNeutral,
                               fontSize: 17,
                               height: 1.45,
                             ),
@@ -174,14 +175,14 @@ class _Hero extends StatelessWidget {
                           runSpacing: 10,
                           children: [
                             FilledButton.icon(
-                              onPressed: () =>
-                                  Navigator.pushNamed(context, '/orcamento'),
+                              onPressed: () => Navigator.pushNamed(
+                                  context, AppRoutes.orcamento),
                               icon: const Icon(Icons.calculate_outlined),
                               label: const Text('Calcular orçamento'),
                             ),
                             OutlinedButton.icon(
-                              onPressed: () =>
-                                  Navigator.pushNamed(context, '/cardapio'),
+                              onPressed: () => Navigator.pushNamed(
+                                  context, AppRoutes.cardapio),
                               icon: const Icon(Icons.local_pizza_outlined),
                               label: const Text('Ver cardápio'),
                               style: OutlinedButton.styleFrom(
@@ -282,12 +283,13 @@ class _PriceCard extends StatelessWidget {
                 SizedBox(height: 6),
                 Text(
                   'Deslocamento e garçons calculados conforme a região e o número de convidados.',
-                  style: TextStyle(color: Color(0xFFD5E9DB), height: 1.4),
+                  style: TextStyle(color: AppColors.successOnDark, height: 1.4),
                 ),
               ],
             );
             final action = FilledButton.icon(
-              onPressed: () => Navigator.pushNamed(context, '/orcamento'),
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.orcamento),
               icon: const Icon(Icons.arrow_forward_rounded),
               label: const Text('Simular agora'),
               style: FilledButton.styleFrom(

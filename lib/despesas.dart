@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'app_shell.dart';
 import 'app_theme.dart';
+import 'core/app_formatters.dart';
+import 'despesa_form.dart';
 import 'despesa_model.dart';
 import 'despesas_repository.dart';
+import 'widgets/widgets.dart';
 
 class Despesas extends StatefulWidget {
   const Despesas({super.key});
@@ -26,7 +27,7 @@ class _DespesasState extends State<Despesas> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      builder: (_) => _DespesaForm(repository: _repository, despesa: despesa),
+      builder: (_) => DespesaForm(repository: _repository, despesa: despesa),
     );
     if (salva == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -40,22 +41,11 @@ class _DespesasState extends State<Despesas> {
   }
 
   Future<void> _excluir(Despesa despesa) async {
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir lançamento?'),
-        content: Text(
-          '${despesa.categoria.label} de ${_moeda(despesa.valor)} será removido permanentemente.',
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Excluir')),
-        ],
-      ),
+    final confirmou = await showConfirmationDialog(
+      context,
+      title: 'Excluir lançamento?',
+      message:
+          '${despesa.categoria.label} de ${formatCurrency(despesa.valor)} será removido permanentemente.',
     );
     if (confirmou != true || !mounted) return;
     try {
@@ -76,39 +66,20 @@ class _DespesasState extends State<Despesas> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AppShell(
-      currentIndex: 6,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _abrirFormulario,
-        icon: const Icon(Icons.add),
-        label: const Text('Novo lançamento'),
-      ),
-      child: CustomScrollView(
-        slivers: [
-          const SliverToBoxAdapter(
-            child: PageHeader(
-              eyebrow: 'Controle financeiro',
-              title: 'Financeiro',
-              subtitle:
-                  'Registre entradas de eventos e despesas para acompanhar o resultado do mês.',
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
-                  child: _conteudoConectado(),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppPage(
+        currentIndex: 6,
+        eyebrow: 'Controle financeiro',
+        title: 'Financeiro',
+        subtitle:
+            'Registre entradas de eventos e despesas para acompanhar o resultado do mês.',
+        maxWidth: 1100,
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _abrirFormulario,
+          icon: const Icon(Icons.add),
+          label: const Text('Novo lançamento'),
+        ),
+        child: _conteudoConectado(),
+      );
 
   Widget _conteudoConectado() {
     return Column(
@@ -123,18 +94,13 @@ class _DespesasState extends State<Despesas> {
           stream: _repository.observarMes(_mes),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const _EstadoMensagem(
+              return const AppStateCard(
                 icon: Icons.storage_outlined,
-                titulo: 'Não foi possível carregar os lançamentos',
-                texto: 'Confira a conexão com a internet e tente novamente.',
+                title: 'Não foi possível carregar os lançamentos',
+                message: 'Confira a conexão com a internet e tente novamente.',
               );
             }
-            if (!snapshot.hasData) {
-              return const Padding(
-                padding: EdgeInsets.all(48),
-                child: CircularProgressIndicator(),
-              );
-            }
+            if (!snapshot.hasData) return const AppLoadingIndicator();
             final despesas = snapshot.data!;
             final resumo = ResumoDespesas(despesas);
             return Column(
@@ -172,34 +138,6 @@ class _DespesasState extends State<Despesas> {
       ],
     );
   }
-}
-
-class _EstadoMensagem extends StatelessWidget {
-  const _EstadoMensagem({
-    required this.icon,
-    required this.titulo,
-    required this.texto,
-  });
-
-  final IconData icon;
-  final String titulo;
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(36),
-          child: Column(children: [
-            Icon(icon, color: AppColors.green, size: 36),
-            const SizedBox(height: 18),
-            Text(titulo,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(texto, textAlign: TextAlign.center),
-          ]),
-        ),
-      );
 }
 
 class _SeletorMes extends StatelessWidget {
@@ -262,21 +200,21 @@ class _Indicadores extends StatelessWidget {
             width: width,
             icon: Icons.trending_up,
             label: 'Entradas',
-            value: _moeda(resumo.totalEntradas),
+            value: formatCurrency(resumo.totalEntradas),
             color: AppColors.green,
           ),
           _IndicadorCard(
             width: width,
             icon: Icons.trending_down,
             label: 'Despesas',
-            value: _moeda(resumo.total),
+            value: formatCurrency(resumo.total),
             color: AppColors.red,
           ),
           _IndicadorCard(
             width: width,
             icon: Icons.account_balance_wallet_outlined,
             label: 'Saldo do mês',
-            value: _moeda(resumo.saldo),
+            value: formatCurrency(resumo.saldo),
             color: resumo.saldo >= 0 ? AppColors.green : AppColors.red,
           ),
           _IndicadorCard(
@@ -284,7 +222,7 @@ class _Indicadores extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             label: 'Movimentações',
             value: '${resumo.quantidade} lançamento(s)',
-            color: const Color(0xFF2A6FBB),
+            color: AppColors.blue,
           ),
         ],
       );
@@ -387,7 +325,7 @@ class _GraficoCategorias extends StatelessWidget {
                       child: Text(item.key.label,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
-                    Text(_moeda(item.value),
+                    Text(formatCurrency(item.value),
                         style: const TextStyle(
                             color: AppColors.ink, fontWeight: FontWeight.w800)),
                   ]),
@@ -495,12 +433,12 @@ class _HistoricoState extends State<_Historico> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
-                        '${despesa.tipo.label} · ${_formatarData(despesa.data)}'),
+                        '${despesa.tipo.label} · ${formatDate(despesa.data)}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                            '${despesa.tipo == TipoLancamento.entrada ? '+' : '-'} ${_moeda(despesa.valor)}',
+                            '${despesa.tipo == TipoLancamento.entrada ? '+' : '-'} ${formatCurrency(despesa.valor)}',
                             style: TextStyle(
                                 color: despesa.tipo == TipoLancamento.entrada
                                     ? AppColors.green
@@ -522,205 +460,6 @@ class _HistoricoState extends State<_Historico> {
   }
 }
 
-class _DespesaForm extends StatefulWidget {
-  const _DespesaForm({required this.repository, this.despesa});
-
-  final DespesasRepository repository;
-  final Despesa? despesa;
-
-  @override
-  State<_DespesaForm> createState() => _DespesaFormState();
-}
-
-class _DespesaFormState extends State<_DespesaForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final _valor = TextEditingController(
-      text: widget.despesa == null
-          ? ''
-          : widget.despesa!.valor.toStringAsFixed(2).replaceAll('.', ','));
-  late final _observacao =
-      TextEditingController(text: widget.despesa?.observacao);
-  late CategoriaDespesa _categoria =
-      widget.despesa?.categoria ?? CategoriaDespesa.eventos;
-  late TipoLancamento _tipo = widget.despesa?.tipo ?? TipoLancamento.entrada;
-  late DateTime _data = widget.despesa?.data ?? DateTime.now();
-  bool _salvando = false;
-
-  @override
-  void dispose() {
-    _valor.dispose();
-    _observacao.dispose();
-    super.dispose();
-  }
-
-  Future<void> _escolherData() async {
-    final data = await showDatePicker(
-      context: context,
-      initialDate: _data,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(DateTime.now().year + 5, 12, 31),
-    );
-    if (data != null) setState(() => _data = data);
-  }
-
-  Future<void> _salvar() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _salvando = true);
-    try {
-      await widget.repository.salvar(Despesa(
-        id: widget.despesa?.id ?? '',
-        descricao: widget.despesa?.descricao ?? _categoria.label,
-        valor: _parseValor(_valor.text)!,
-        tipo: _tipo,
-        categoria: _categoria,
-        data: _data,
-        observacao: _observacao.text.trim(),
-      ));
-      if (mounted) Navigator.pop(context, true);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _salvando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível salvar o lançamento.')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            22, 16, 22, MediaQuery.viewInsetsOf(context).bottom + 24),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      widget.despesa == null
-                          ? 'Novo lançamento'
-                          : 'Editar lançamento',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close)),
-                ]),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<TipoLancamento>(
-                    segments: const [
-                      ButtonSegment(
-                        value: TipoLancamento.entrada,
-                        icon: Icon(Icons.add_circle_outline),
-                        label: Text('Entrada'),
-                      ),
-                      ButtonSegment(
-                        value: TipoLancamento.despesa,
-                        icon: Icon(Icons.remove_circle_outline),
-                        label: Text('Despesa'),
-                      ),
-                    ],
-                    selected: {_tipo},
-                    onSelectionChanged: (value) {
-                      setState(() {
-                        _tipo = value.first;
-                        _categoria = _tipo == TipoLancamento.entrada
-                            ? CategoriaDespesa.eventos
-                            : CategoriaDespesa.ingredientes;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _valor,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
-                  ],
-                  decoration: const InputDecoration(
-                    labelText: 'Valor',
-                    prefixText: 'R\$ ',
-                    prefixIcon: Icon(Icons.payments_outlined),
-                  ),
-                  validator: (value) {
-                    final numero = _parseValor(value ?? '');
-                    return numero == null || numero <= 0
-                        ? 'Informe um valor válido'
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<CategoriaDespesa>(
-                  initialValue: _categoria,
-                  decoration: const InputDecoration(
-                    labelText: 'Categoria',
-                    prefixIcon: Icon(Icons.category_outlined),
-                  ),
-                  items: CategoriaDespesa.values
-                      .where((categoria) => _tipo == TipoLancamento.entrada
-                          ? categoria == CategoriaDespesa.eventos
-                          : categoria != CategoriaDespesa.eventos)
-                      .map((categoria) => DropdownMenuItem(
-                            value: categoria,
-                            child: Text(categoria.label),
-                          ))
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _categoria = value);
-                  },
-                ),
-                const SizedBox(height: 14),
-                InkWell(
-                  onTap: _escolherData,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Data',
-                      prefixIcon: Icon(Icons.calendar_today_outlined),
-                    ),
-                    child: Text(_formatarData(_data)),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _observacao,
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Observação (opcional)',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _salvando ? null : _salvar,
-                    icon: _salvando
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label:
-                        Text(_salvando ? 'Salvando...' : 'Salvar lançamento'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
 extension on CategoriaDespesa {
   IconData get icon => switch (this) {
         CategoriaDespesa.eventos => Icons.celebration_outlined,
@@ -736,37 +475,16 @@ extension on CategoriaDespesa {
 
   Color get color => switch (this) {
         CategoriaDespesa.eventos => AppColors.green,
-        CategoriaDespesa.ingredientes => const Color(0xFFC6281C),
-        CategoriaDespesa.bebidas => const Color(0xFF2A6FBB),
-        CategoriaDespesa.equipe => const Color(0xFF176A3B),
-        CategoriaDespesa.transporte => const Color(0xFFE48A19),
-        CategoriaDespesa.equipamentos => const Color(0xFF7253A6),
-        CategoriaDespesa.marketing => const Color(0xFFD54A79),
-        CategoriaDespesa.taxas => const Color(0xFF59656F),
-        CategoriaDespesa.outros => const Color(0xFF8A6A54),
+        CategoriaDespesa.ingredientes => AppColors.red,
+        CategoriaDespesa.bebidas => AppColors.blue,
+        CategoriaDespesa.equipe => AppColors.green,
+        CategoriaDespesa.transporte => AppColors.orange,
+        CategoriaDespesa.equipamentos => AppColors.purple,
+        CategoriaDespesa.marketing => AppColors.pink,
+        CategoriaDespesa.taxas => AppColors.slate,
+        CategoriaDespesa.outros => AppColors.brown,
       };
 }
-
-double? _parseValor(String value) {
-  var normalizado = value.trim().replaceAll(' ', '');
-  if (normalizado.contains(',')) {
-    normalizado = normalizado.replaceAll('.', '').replaceAll(',', '.');
-  }
-  return double.tryParse(normalizado);
-}
-
-String _moeda(num valor) {
-  final partes = valor.toStringAsFixed(2).split('.');
-  final chars = partes.first.split('').reversed.toList();
-  final grupos = <String>[];
-  for (var i = 0; i < chars.length; i += 3) {
-    grupos.add(chars.skip(i).take(3).toList().reversed.join());
-  }
-  return 'R\$ ${grupos.reversed.join('.')},${partes.last}';
-}
-
-String _formatarData(DateTime data) =>
-    '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
 
 String _nomeMes(DateTime data) {
   const meses = [

@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'app_shell.dart';
 import 'app_theme.dart';
 import 'orcamento_calculator.dart';
+import 'widgets/widgets.dart';
 
 class Orcamento extends StatefulWidget {
   const Orcamento({super.key});
@@ -219,59 +219,42 @@ class _OrcamentoState extends State<Orcamento> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AppShell(
-      currentIndex: 2,
-      child: CustomScrollView(slivers: [
-        const SliverToBoxAdapter(
-            child: PageHeader(
-                eyebrow: 'Simulação rápida',
-                title: 'Monte seu orçamento',
-                subtitle:
-                    'Informe os dados do evento. O número de garçons é calculado automaticamente: um profissional a cada 50 pessoas.')),
-        SliverToBoxAdapter(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 980),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 42),
-                child: LayoutBuilder(builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 760;
-                  final form = _FormCard(
-                    formKey: _formKey,
-                    convidados: _convidados,
-                    cliente: _cliente,
-                    dataEvento: _dataEvento,
-                    regiao: _regiao,
-                    onRegiao: (value) => setState(() => _regiao = value),
-                    onCalcular: _calcular,
-                  );
-                  final result = _ResultCard(
-                      resultado: _resultado,
-                      moeda: _moeda,
-                      onPdf: _resultado == null
-                          ? null
-                          : () => Printing.layoutPdf(
-                              onLayout: _criarPdf,
-                              name: 'orcamento-homes-pizzaria.pdf'));
-                  return wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                              Expanded(child: form),
-                              const SizedBox(width: 18),
-                              Expanded(child: result)
-                            ])
-                      : Column(
-                          children: [form, const SizedBox(height: 18), result]);
-                }),
-              ),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => AppPage(
+        currentIndex: 2,
+        eyebrow: 'Simulação rápida',
+        title: 'Monte seu orçamento',
+        subtitle:
+            'Informe os dados do evento. O número de garçons é calculado automaticamente: um profissional a cada 50 pessoas.',
+        maxWidth: 980,
+        contentPadding: AppLayout.shortPagePadding,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 760;
+          final form = _FormCard(
+            formKey: _formKey,
+            convidados: _convidados,
+            cliente: _cliente,
+            dataEvento: _dataEvento,
+            regiao: _regiao,
+            onRegiao: (value) => setState(() => _regiao = value),
+            onCalcular: _calcular,
+          );
+          final result = _ResultCard(
+              resultado: _resultado,
+              moeda: _moeda,
+              onPdf: _resultado == null
+                  ? null
+                  : () => Printing.layoutPdf(
+                      onLayout: _criarPdf,
+                      name: 'orcamento-homes-pizzaria.pdf'));
+          return wide
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: form),
+                  const SizedBox(width: 18),
+                  Expanded(child: result)
+                ])
+              : Column(children: [form, const SizedBox(height: 18), result]);
+        }),
+      );
 }
 
 class _FormCard extends StatelessWidget {

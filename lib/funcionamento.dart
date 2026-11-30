@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'app_shell.dart';
+import 'app_routes.dart';
 import 'app_theme.dart';
+import 'widgets/widgets.dart';
 
 class Funcionamento extends StatelessWidget {
   const Funcionamento({super.key});
@@ -29,83 +30,66 @@ class Funcionamento extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => AppShell(
+  Widget build(BuildContext context) => AppPage(
         currentIndex: 4,
-        child: CustomScrollView(slivers: [
-          const SliverToBoxAdapter(
-              child: PageHeader(
-                  eyebrow: 'Do forno à mesa',
-                  title: 'Como funciona',
-                  subtitle:
-                      'Você cuida dos convidados. A gente leva a pizzaria até o seu evento.')),
-          SliverToBoxAdapter(
-              child: Center(
-                  child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 42),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        eyebrow: 'Do forno à mesa',
+        title: 'Como funciona',
+        subtitle:
+            'Você cuida dos convidados. A gente leva a pizzaria até o seu evento.',
+        contentPadding: const EdgeInsets.fromLTRB(20, 28, 20, 42),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Uma experiência completa',
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 10),
+          const Text(
+              'As massas chegam pré-assadas, e as pizzas são montadas e finalizadas no local. Assim, cada sabor chega quentinho aos seus convidados.'),
+          const SizedBox(height: 26),
+          const _Step(
+              number: '01',
+              title: 'Você simula',
+              text:
+                  'Escolhe a região e informa o número de pessoas para receber o valor estimado.'),
+          const _Step(
+              number: '02',
+              title: 'A gente confirma',
+              text:
+                  'Alinhamos data, endereço, horário e detalhes do evento pelo WhatsApp.'),
+          const _Step(
+              number: '03',
+              title: 'Levamos tudo',
+              text:
+                  'Nossa equipe chega com antecedência para montar forno, ingredientes e área de serviço.'),
+          const _Step(
+              number: '04',
+              title: 'O rodízio começa',
+              text:
+                  'Preparamos pizzas salgadas e doces no local por até quatro horas de evento.'),
+          const SizedBox(height: 30),
+          Text('Dúvidas frequentes',
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 14),
+          ...faqs.map((item) => Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ExpansionTile(
+                  tilePadding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+                  childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  iconColor: AppColors.red,
+                  title: Text(item.$1,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
                   children: [
-                    Text('Uma experiência completa',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    const SizedBox(height: 10),
-                    const Text(
-                        'As massas chegam pré-assadas, e as pizzas são montadas e finalizadas no local. Assim, cada sabor chega quentinho aos seus convidados.'),
-                    const SizedBox(height: 26),
-                    const _Step(
-                        number: '01',
-                        title: 'Você simula',
-                        text:
-                            'Escolhe a região e informa o número de pessoas para receber o valor estimado.'),
-                    const _Step(
-                        number: '02',
-                        title: 'A gente confirma',
-                        text:
-                            'Alinhamos data, endereço, horário e detalhes do evento pelo WhatsApp.'),
-                    const _Step(
-                        number: '03',
-                        title: 'Levamos tudo',
-                        text:
-                            'Nossa equipe chega com antecedência para montar forno, ingredientes e área de serviço.'),
-                    const _Step(
-                        number: '04',
-                        title: 'O rodízio começa',
-                        text:
-                            'Preparamos pizzas salgadas e doces no local por até quatro horas de evento.'),
-                    const SizedBox(height: 30),
-                    Text('Dúvidas frequentes',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    const SizedBox(height: 14),
-                    ...faqs.map((item) => Card(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: ExpansionTile(
-                            tilePadding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 5),
-                            childrenPadding:
-                                const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                            iconColor: AppColors.red,
-                            title: Text(item.$1,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800)),
-                            children: [
-                              Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(item.$2))
-                            ],
-                          ),
-                        )),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                            onPressed: () =>
-                                Navigator.pushNamed(context, '/orcamento'),
-                            icon: const Icon(Icons.calculate_outlined),
-                            label: const Text('Fazer meu orçamento'))),
-                  ]),
-            ),
-          ))),
+                    Align(alignment: Alignment.centerLeft, child: Text(item.$2))
+                  ],
+                ),
+              )),
+          const SizedBox(height: 18),
+          SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.orcamento),
+                  icon: const Icon(Icons.calculate_outlined),
+                  label: const Text('Fazer meu orçamento'))),
         ]),
       );
 }
