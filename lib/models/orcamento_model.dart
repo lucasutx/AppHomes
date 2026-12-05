@@ -18,6 +18,8 @@ class OrcamentoResultado {
     required this.valorPessoas,
     required this.valorGarcons,
     required this.total,
+    this.quantidadeGarconsBebida = 0,
+    this.valorGarconsBebida = 0,
   });
 
   final int convidados;
@@ -26,6 +28,10 @@ class OrcamentoResultado {
   final double valorPessoas;
   final double valorGarcons;
   final double total;
+  final int quantidadeGarconsBebida;
+  final double valorGarconsBebida;
+
+  double get valorPorPessoa => valorPessoas / convidados;
 
   int get duracaoHoras => convidados <= 30 ? 3 : 4;
 }

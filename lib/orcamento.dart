@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'app_theme.dart';
+import 'contrato_form.dart';
 import 'controllers/orcamento_controller.dart';
 import 'models/orcamento_model.dart';
 import 'widgets/widgets.dart';
@@ -48,6 +49,7 @@ class _OrcamentoState extends State<Orcamento> {
   final _convidados = TextEditingController(text: '50');
   final _cliente = TextEditingController();
   final _dataEvento = TextEditingController();
+  bool _incluirGarcomBebida = false;
   RegiaoEvento _regiao = RegiaoEvento.proximidades;
   OrcamentoResultado? _resultado;
 
@@ -72,8 +74,9 @@ class _OrcamentoState extends State<Orcamento> {
   void _calcular() {
     if (!_formKey.currentState!.validate()) return;
     final convidados = int.parse(_convidados.text);
-    setState(
-        () => _resultado = OrcamentoController.calcular(convidados, _regiao));
+    setState(() => _resultado = OrcamentoController.calcular(
+        convidados, _regiao,
+        incluirGarcomBebida: _incluirGarcomBebida));
     FocusScope.of(context).unfocus();
   }
 
@@ -208,12 +211,17 @@ class _OrcamentoState extends State<Orcamento> {
               border: pw.Border.all(color: line),
               borderRadius: pw.BorderRadius.circular(10)),
           child: pw.Column(children: [
-            row('${resultado.convidados} pessoas x ${_moeda(OrcamentoController.valorPorPessoa)}',
+            row('${resultado.convidados} pessoas x ${_moeda(resultado.valorPorPessoa)}',
                 _moeda(resultado.valorPessoas)),
             pw.Divider(color: line),
-            row('${resultado.quantidadeGarcons} garçom(ns) x ${_moeda(OrcamentoController.valorPorGarcom)}',
+            row('${resultado.quantidadeGarcons} garçom(ns) de pizza x ${_moeda(OrcamentoController.valorPorGarcom)}',
                 _moeda(resultado.valorGarcons)),
             pw.Divider(color: line),
+            if (resultado.quantidadeGarconsBebida > 0) ...[
+              row('${resultado.quantidadeGarconsBebida} garçom(ns) de bebida x ${_moeda(OrcamentoController.valorPorGarcom)}',
+                  _moeda(resultado.valorGarconsBebida)),
+              pw.Divider(color: line),
+            ],
             row('Deslocamento', _moeda(resultado.regiao.deslocamento)),
             pw.Divider(color: line),
             row('Duração do evento', '${resultado.duracaoHoras} horas'),
@@ -336,6 +344,25 @@ class _OrcamentoState extends State<Orcamento> {
     return pdf.save();
   }
 
+  Future<void> _compartilharPdf() async {
+    try {
+      final bytes = await _criarPdf(PdfPageFormat.a4);
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'orcamento-homes-pizzaria.pdf',
+        subject: "Orçamento - Home's Pizzaria",
+        body: "Olá! Segue o orçamento da Home's Pizzaria com o cardápio.",
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível compartilhar o orçamento.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AppPage(
         currentIndex: 2,
@@ -353,17 +380,33 @@ class _OrcamentoState extends State<Orcamento> {
             cliente: _cliente,
             dataEvento: _dataEvento,
             regiao: _regiao,
-            onRegiao: (value) => setState(() => _regiao = value),
+            onRegiao: (value) => setState(() {
+              _regiao = value;
+              _resultado = null;
+            }),
+            incluirGarcomBebida: _incluirGarcomBebida,
+            onGarcomBebida: (value) => setState(() {
+              _incluirGarcomBebida = value;
+              _resultado = null;
+            }),
+            onChanged: () {
+              if (_resultado != null) setState(() => _resultado = null);
+            },
             onCalcular: _calcular,
           );
           final result = _ResultCard(
-              resultado: _resultado,
-              moeda: _moeda,
-              onPdf: _resultado == null
-                  ? null
-                  : () => Printing.layoutPdf(
-                      onLayout: _criarPdf,
-                      name: 'orcamento-homes-pizzaria.pdf'));
+            resultado: _resultado,
+            moeda: _moeda,
+            onShare: _resultado == null ? null : _compartilharPdf,
+            onContrato: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => ContratoForm(
+                resultado: _resultado!,
+                nomeCliente: _cliente.text.trim(),
+                dataEvento: _dataEvento.text.trim(),
+              ),
+            )),
+          );
           return wide
               ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(child: form),
@@ -383,6 +426,9 @@ class _FormCard extends StatelessWidget {
       required this.dataEvento,
       required this.regiao,
       required this.onRegiao,
+      required this.incluirGarcomBebida,
+      required this.onGarcomBebida,
+      required this.onChanged,
       required this.onCalcular});
   final GlobalKey<FormState> formKey;
   final TextEditingController convidados;
@@ -390,6 +436,9 @@ class _FormCard extends StatelessWidget {
   final TextEditingController dataEvento;
   final RegiaoEvento regiao;
   final ValueChanged<RegiaoEvento> onRegiao;
+  final bool incluirGarcomBebida;
+  final ValueChanged<bool> onGarcomBebida;
+  final VoidCallback onChanged;
   final VoidCallback onCalcular;
 
   @override
@@ -398,6 +447,7 @@ class _FormCard extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           child: Form(
               key: formKey,
+              onChanged: onChanged,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -425,6 +475,7 @@ class _FormCard extends StatelessWidget {
                         }),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<RegiaoEvento>(
+                        isExpanded: true,
                         initialValue: regiao,
                         decoration: const InputDecoration(
                             labelText: 'Região do evento',
@@ -436,6 +487,15 @@ class _FormCard extends StatelessWidget {
                         onChanged: (value) {
                           if (value != null) onRegiao(value);
                         }),
+                    const SizedBox(height: 14),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Incluir garçom de bebida'),
+                      subtitle: const Text(
+                          'Um profissional a cada 50 convidados, a R\$ 150 cada. Bebidas não incluídas.'),
+                      value: incluirGarcomBebida,
+                      onChanged: onGarcomBebida,
+                    ),
                     const SizedBox(height: 14),
                     TextFormField(
                         controller: cliente,
@@ -464,10 +524,14 @@ class _FormCard extends StatelessWidget {
 
 class _ResultCard extends StatelessWidget {
   const _ResultCard(
-      {required this.resultado, required this.moeda, required this.onPdf});
+      {required this.resultado,
+      required this.moeda,
+      required this.onShare,
+      required this.onContrato});
   final OrcamentoResultado? resultado;
   final String Function(num) moeda;
-  final VoidCallback? onPdf;
+  final VoidCallback? onShare;
+  final VoidCallback onContrato;
 
   @override
   Widget build(BuildContext context) {
@@ -510,12 +574,15 @@ class _ResultCard extends StatelessWidget {
                   .displaySmall
                   ?.copyWith(color: AppColors.red)),
           const SizedBox(height: 22),
-          _line(
-              '${r.convidados} pessoas × ${moeda(OrcamentoController.valorPorPessoa)}',
+          _line('${r.convidados} pessoas × ${moeda(r.valorPorPessoa)}',
               moeda(r.valorPessoas)),
           _line(
-              '${r.quantidadeGarcons} garçom(ns) × ${moeda(OrcamentoController.valorPorGarcom)}',
+              '${r.quantidadeGarcons} garçom(ns) de pizza × ${moeda(OrcamentoController.valorPorGarcom)}',
               moeda(r.valorGarcons)),
+          if (r.quantidadeGarconsBebida > 0)
+            _line(
+                '${r.quantidadeGarconsBebida} garçom(ns) de bebida × ${moeda(OrcamentoController.valorPorGarcom)}',
+                moeda(r.valorGarconsBebida)),
           _line(
               'Deslocamento • ${r.regiao.label}', moeda(r.regiao.deslocamento)),
           _line('Duração do evento', '${r.duracaoHoras} horas'),
@@ -534,11 +601,20 @@ class _ResultCard extends StatelessWidget {
               )),
           const SizedBox(height: 20),
           SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onContrato,
+              icon: const Icon(Icons.description_outlined),
+              label: const Text('Gerar contrato'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                  onPressed: onPdf,
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Gerar orçamento em PDF'),
+                  onPressed: onShare,
+                  icon: const Icon(Icons.share_rounded),
+                  label: const Text('Compartilhar PDF (WhatsApp)'),
                   style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 54),
                       foregroundColor: AppColors.red,
@@ -547,7 +623,7 @@ class _ResultCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16))))),
           const SizedBox(height: 10),
           const Text(
-              'Valor estimado. A reserva depende da confirmação da data e do endereço.',
+              'O PDF será anexado automaticamente. Escolha o WhatsApp e a conversa para enviar.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
         ]),
